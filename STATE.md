@@ -28,7 +28,7 @@ v24.18.0
 - No `java`, no Android SDK, no `adb` available locally — MEASURED earlier this
   session; Android work happens in CI only.
 
-## 2. API test suite — MEASURED (baseline, before the supertest bump)
+## 2. API test suite — MEASURED
 
 ```text
 $ npm test --workspace=apps/api -- --runInBand
@@ -57,6 +57,29 @@ TypeError: Cannot read properties of null (reading 'port')
 - The 7 skipped tests and the seven real-PostgreSQL tests
   (`npm run test:postgres --workspace=apps/api`) are separate; the PostgreSQL
   script is not part of the 94 collected above.
+
+### Resolution — MEASURED on branch `fix/supertest-node24` @ `f8f392b`
+
+```text
+$ npm run build --workspace=apps/api     -> BUILD_EXIT=0
+$ npm test --workspace=apps/api -- --runInBand
+Test Suites: 1 skipped, 8 passed, 8 of 9 total
+Tests:       7 skipped, 87 passed, 94 total
+Snapshots:   0 total
+exit code:   0
+```
+
+- `supertest` declared as `^7.3.2`, resolved to 7.3.2 hoisted at the repo root;
+  `superagent` is 10.4.x; the legacy nested `apps/api/package-lock.json` was not
+  touched.
+- The 7 skips are unchanged from the baseline run — the fix removed the 41
+  failures and did not skip anything new.
+- **Test counts from `docs/SECURITY_DEBT.md` ("87 of 94") now happen to match,
+  but for a different reason.** Treat this table as the only number that counts.
+- `@types/supertest` stayed at `^6.0.2`: supertest 7 ships no bundled types and
+  `tsc` compiles clean against the v6 typings.
+- Local install caveat: this working tree currently has 7.3.2 installed from the
+  fix branch. On any other branch run `npm ci` before trusting a test run.
 
 ## 3. Database (PostgreSQL 18.4, `moud_db`) — MEASURED
 
@@ -134,7 +157,7 @@ cannot distinguish a real regression from this environment bug.
 
 | # | Blocker | Evidence | Status |
 | --- | --- | --- | --- |
-| 1 | supertest 6.3.4 × Node 24 → 41 false failures | §2 | open |
+| 1 | supertest 6.3.4 × Node 24 → 41 false failures | §2 | **fixed** on `fix/supertest-node24` (`f8f392b`), not merged |
 | 2 | `PORT=0` inherited → unpredictable bind | §4 | open |
 | 3 | `TENANT_ID` unset → alerts scheduler aborts | §4 | open |
 | 4 | `audit_events` RLS disabled, 0 policies | §3 | open |
@@ -146,3 +169,5 @@ cannot distinguish a real regression from this environment bug.
 ## 9. Change log for this file
 
 - **2026-12-02** — created from measurements above. Added `AGENTS.md` alongside it.
+- **2026-12-02** — supertest bumped to 7.3.2 on `fix/supertest-node24`; API suite
+  now 87 passed / 7 skipped / 94 total, exit 0. Blocker 1 closed on that branch.
